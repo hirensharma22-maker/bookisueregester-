@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>પ્રાથમિક શાળા વાવડી, ખેડા - ધોરણ 6, 7, 8 પુસ્તક ઇસ્યુ રજીસ્ટર</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Noto Sans Gujarati -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- SheetJS (xlsx) CDN for Excel Download -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Font Awesome for colorful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Noto Sans Gujarati', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #fdf2f8 50%, #f0fdf4 100%);
+            min-height: 100vh;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .fade-in { animation: fadeIn 0.35s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in border border-indigo-100">
+            <div class="w-14 h-14 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h3 class="text-xl font-bold text-center text-slate-800 mb-1">Admin લૉગિન</h3>
+            <p class="text-center text-slate-500 text-xs mb-5">સુધારો-વધારો કરવા માટે માત્ર Admin જ લૉગિન કરી શકે છે.</p>
+            <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label for="adminUser" class="block text-sm font-bold text-slate-700 mb-1">યુઝરનેમ</label>
+                    <input type="text" id="adminUser" required placeholder="admin" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+                <div>
+                    <label for="adminPass" class="block text-sm font-bold text-slate-700 mb-1">પાસવર્ડ</label>
+                    <input type="password" id="adminPass" required placeholder="પાસવર્ડ નાખો" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeAdminModal()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+                        રદ કરો
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-md transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket mr-1"></i> લૉગિન
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in border border-red-100">
+            <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-xl font-bold text-center text-slate-800 mb-2">રેકોર્ડ કાઢી નાખો</h3>
+            <p class="text-center text-slate-600 mb-6">શું તમે ખરેખર આ પુસ્તકની નોંધ રજીસ્ટરમાંથી કાઢી નાખવા માંગો છો? આ ક્રિયા પાછી ખેંચી શકાશે નહીં.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+                    રદ કરો
+                </button>
+                <button id="confirmDeleteBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white font-semibold shadow-md shadow-red-200 transition cursor-pointer">
+                    <i class="fa-solid fa-trash mr-1"></i> હા, કાઢી નાખો
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center md:text-left">
+                    <div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center text-3xl shadow-inner border border-white/30 shrink-0">
+                        📚
+                    </div>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight drop-shadow-sm">
+                            પ્રાથમિક શાળા વાવડી, ખેડા
+                        </h1>
+                        <p class="text-indigo-100 text-sm sm:text-base font-medium mt-1">
+                            ધોરણ 6, 7, 8 - વર્ગખંડ પુસ્તક ઇસ્યુ રજીસ્ટર (લાઈવ ક્લાઉડ સિંક)
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <span id="syncStatus" class="px-3.5 py-2 rounded-xl bg-white/20 text-white text-xs sm:text-sm font-bold flex items-center gap-2 border border-white/30">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> કનેક્ટ થઈ રહ્યું છે...
+                    </span>
+                    <button id="adminToggleBtn" onclick="onAdminBtnClick()" class="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold shadow-md flex items-center gap-2 transition cursor-pointer border border-white/40 text-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Admin લૉગિન</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-bold shadow-lg shadow-emerald-900/20 flex items-center gap-2 transition transform hover:-translate-y-0.5 cursor-pointer border border-emerald-400/50">
+                        <i class="fa-solid fa-file-excel text-lg"></i>
+                        <span>Excel ડાઉનલોડ કરો</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-l-4 border-indigo-500 flex items-center gap-4 hover:shadow-lg transition">
+                <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">કુલ વિદ્યાર્થીઓ (6-8)</p>
+                    <p class="text-2xl font-extrabold text-indigo-700" id="statTotalStudents">95</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-l-4 border-purple-500 flex items-center gap-4 hover:shadow-lg transition">
+                <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-book"></i>
+                </div>
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">કુલ ઇસ્યુ પુસ્તકો</p>
+                    <p class="text-2xl font-extrabold text-purple-700" id="statTotalIssued">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-l-4 border-amber-500 flex items-center gap-4 hover:shadow-lg transition">
+                <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                </div>
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">વાંચન હેઠળ</p>
+                    <p class="text-2xl font-extrabold text-amber-600" id="statCurrentlyReading">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-l-4 border-emerald-500 flex items-center gap-4 hover:shadow-lg transition">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">પરત આવેલ પુસ્તકો</p>
+                    <p class="text-2xl font-extrabold text-emerald-600" id="statReturned">0</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Admin Only Form Section -->
+            <section id="adminFormSection" class="hidden lg:col-span-7 bg-white rounded-3xl shadow-lg border border-indigo-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-plus text-xl"></i>
+                        <h2 class="text-lg font-bold">નવું પુસ્તક ઇસ્યુ કરવા માટેનું ફોર્મ</h2>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">Admin મોડ</span>
+                </div>
+                
+                <form id="bookForm" class="p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div>
+                            <label for="stdSelect" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                ધોરણ <span class="text-red-500">*</span>
+                            </label>
+                            <select id="stdSelect" required onchange="onStdChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-semibold transition">
+                                <option value="">-- ધોરણ --</option>
+                                <option value="6">ધોરણ 6</option>
+                                <option value="7">ધોરણ 7</option>
+                                <option value="8">ધોરણ 8</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="rollNo" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                હાજરી નંબર <span class="text-red-500">*</span>
+                            </label>
+                            <select id="rollNo" required onchange="onRollChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-semibold transition">
+                                <option value="">-- પસંદ કરો --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="sm:col-span-2">
+                            <label for="studentName" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                વિદ્યાર્થીનું નામ
+                            </label>
+                            <input type="text" id="studentName" readonly placeholder="ધોરણ અને હાજરી નંબર પસંદ કરતા નામ આવશે" class="w-full px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-indigo-900 font-bold focus:outline-none cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="issueMonth" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                માસ (મહિનો) <span class="text-red-500">*</span>
+                            </label>
+                            <select id="issueMonth" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium transition">
+                                <option value="જૂન">જૂન</option>
+                                <option value="જુલાઈ">જુલાઈ</option>
+                                <option value="ઓગસ્ટ">ઓગસ્ટ</option>
+                                <option value="સપ્ટેમ્બર">સપ્ટેમ્બર</option>
+                                <option value="ઓક્ટોબર">ઓક્ટોબર</option>
+                                <option value="નવેમ્બર">નવેમ્બર</option>
+                                <option value="ડિસેમ્બર">ડિસેમ્બર</option>
+                                <option value="જાન્યુઆરી">જાન્યુઆરી</option>
+                                <option value="ફેબ્રુઆરી">ફેબ્રુઆરી</option>
+                                <option value="માર્ચ">માર્ચ</option>
+                                <option value="એપ્રિલ">એપ્રિલ</option>
+                                <option value="મે">મે</option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="bookName" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                પુસ્તકનું નામ <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="bookName" required placeholder="દા.ત. ગાંધીજીની આત્મકથા, પંચતંત્રની વાર્તાઓ..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="issueDate" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                ઇસ્યુ તારીખ <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" id="issueDate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        </div>
+                        
+                        <div>
+                            <label for="returnDate" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                પરત તારીખ <span class="text-slate-400 font-normal">(મરજિયાત)</span>
+                            </label>
+                            <input type="date" id="returnDate" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        </div>
+                        
+                        <div>
+                            <label for="status" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                સ્થિતિ <span class="text-red-500">*</span>
+                            </label>
+                            <select id="status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium transition">
+                                <option value="વાંચે છે">વાંચે છે (Issued)</option>
+                                <option value="પરત કરેલ છે">પરત કરેલ છે (Returned)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="remark" class="block text-sm font-bold text-slate-700 mb-1.5">
+                            નોંધ / સારાંશ <span class="text-slate-400 font-normal">(મરજિયાત)</span>
+                        </label>
+                        <input type="text" id="remark" placeholder="પુસ્તક વિશે ટૂંકી નોંધ અથવા વિદ્યાર્થીનો પ્રતિભાવ..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <button type="submit" class="flex-1 min-w-[200px] px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-600 text-white font-bold text-base shadow-lg shadow-indigo-200 transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>પુસ્તક ઉમેરો / લાઈવ સેવ કરો</span>
+                        </button>
+                        <button type="button" onclick="resetForm()" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>રીસેટ</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section id="searchSection" class="lg:col-span-12 bg-white rounded-3xl shadow-lg border border-orange-200 overflow-hidden flex flex-col">
+                <div class="bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-4 text-white flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass text-xl"></i>
+                    <h2 class="text-lg font-bold">ધોરણ અને હાજરી નંબર દ્વારા વિગત જુઓ</h2>
+                </div>
+                
+                <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label for="searchStd" class="block text-sm font-bold text-slate-700 mb-1">
+                                    1. ધોરણ પસંદ કરો:
+                                </label>
+                                <select id="searchStd" onchange="onSearchStdChange()" class="w-full px-3 py-2.5 rounded-xl border-2 border-orange-300 focus:border-orange-500 font-bold text-orange-800 bg-orange-50/40 transition">
+                                    <option value="">-- ધોરણ પસંદ કરો --</option>
+                                    <option value="6">ધોરણ 6</option>
+                                    <option value="7">ધોરણ 7</option>
+                                    <option value="8">ધોરણ 8</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="searchRoll" class="block text-sm font-bold text-slate-700 mb-1">
+                                    2. હાજરી નંબર નાખો:
+                                </label>
+                                <input type="number" id="searchRoll" min="1" max="41" disabled oninput="searchByRoll()" placeholder="પહેલા ધોરણ પસંદ કરો" class="w-full px-3 py-2.5 rounded-xl border-2 border-orange-300 disabled:bg-slate-100 disabled:border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 font-bold text-orange-700 transition">
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="button" onclick="clearSearch()" class="px-4 py-2 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold text-sm whitespace-nowrap transition cursor-pointer" title="બધો ડેટા જુઓ">
+                                બધો ડેટા જુઓ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="studentDetailCard" class="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl p-4 border border-orange-200 flex-1 flex flex-col justify-center items-center text-center min-h-[180px]">
+                        <div class="w-14 h-14 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-2xl mb-2">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <p class="text-slate-600 font-medium text-sm">
+                            પહેલા ધોરણ પસંદ કરો અને ત્યારબાદ હાજરી નંબર લખતા તે વિદ્યાર્થીનું નામ અને માસિક વાંચેલા પુસ્તકોની વિગત અહીં જોવા મળશે.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-indigo-600 text-xl"></i>
+                    <h2 class="text-lg font-bold text-slate-800" id="tableHeading">તમામ પુસ્તકોની નોંધ (રજીસ્ટર)</h2>
+                    <span id="recordCountBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">0 રેકોર્ડ</span>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="clearSearch()" id="showAllBtn" class="hidden px-3.5 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-sm font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-list mr-1"></i> બધો ડેટા જુઓ
+                    </button>
+                    <button onclick="fetchLiveData()" class="px-3.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate"></i> રિફ્રેશ
+                    </button>
+                    <button onclick="exportToExcel()" class="px-3.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> Excel ડાઉનલોડ
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-900 text-sm font-bold border-b border-indigo-100">
+                            <th class="px-4 py-3.5 whitespace-nowrap">ક્રમ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">ધોરણ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">હાજરી નં.</th>
+                            <th class="px-4 py-3.5 min-w-[200px]">વિદ્યાર્થીનું નામ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">માસ</th>
+                            <th class="px-4 py-3.5 min-w-[180px]">પુસ્તકનું નામ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">ઇસ્યુ તારીખ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">પરત તારીખ</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">સ્થિતિ</th>
+                            <th class="px-4 py-3.5 min-w-[140px]">નોંધ</th>
+                            <th id="actionsHeader" class="hidden px-4 py-3.5 text-center whitespace-nowrap">ક્રિયાઓ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registerTableBody" class="divide-y divide-slate-100 text-sm">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptyState" class="py-12 px-4 text-center hidden">
+                <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-3xl mx-auto mb-3">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <p class="text-slate-600 font-bold text-base">હાલ કોઈ પુસ્તકની નોંધ ઉપલબ્ધ નથી.</p>
+                <p class="text-slate-400 text-sm mt-1">Admin લૉગિન કરીને નવું પુસ્તક ઉમેરી શકાય છે.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 text-center text-slate-500 text-xs sm:text-sm">
+        <p>© પ્રાથમિક શાળા વાવડી, ખેડા - ધોરણ 6, 7, 8 | તમામ ડેટા Firebase પર લાઈવ સેવ થાય છે.</p>
+    </footer>
+
+    <script>
+        const FIREBASE_DB_URL = "https://vavdi-book-register-537aa-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+        // Admin ઓળખપત્ર (જરૂર મુજબ અહીં પાસવર્ડ બદલી શકો છો)
+        const ADMIN_USERNAME = "admin";
+        const ADMIN_PASSWORD = "vavdi123";
+        const ADMIN_SESSION_KEY = "vavdi_book_admin_logged_in";
+        let isAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+
+        const STUDENTS_BY_STD = {
+            6: {
+                1: "શેનવા દિપકકુમાર પ્રવિણભાઈ", 2: "સોલંકી હર્ષિલ અલ્પેશભાઈ", 3: "શેનવા મયંકભાઈ અશોકભાઈ",
+                4: "પરમાર મિલનકુમાર મનોજભાઈ", 5: "ભરવાડ હિતેશ ભાનુભાઈ", 6: "મકવાણા પ્રિન્સ મહેન્દ્રભાઈ",
+                7: "શર્મા કેવલકુમાર સંદિપભાઈ", 8: "ભરવાડ કેવલભાઈ કનુભાઈ", 9: "ઝાલા દક્ષીત કિરણકુમાર",
+                10: "ભરવાડ રાજ રતાભાઈ", 11: "ભરવાડ નીકુલ સિંઘાભાઈ", 12: "ઝાલા હર્ષિલ કિરણકુમાર",
+                13: "ચૌહાણ જય ભુમેશભાઈ", 14: "ભરવાડ અર્જુન ડાહ્યાભાઈ", 15: "રાઠોડ પ્રધુમન ગિરીશભાઈ",
+                16: "રાવલ નયન અશોકભાઈ", 17: "ભરવાડ સિદ્ધાર્થ હાથીભાઈ", 18: "પરમાર રાજવીર માનસંગભાઈ",
+                19: "ભરવાડ મિત્તલબેન ધનાભાઈ", 20: "પરમાર નિધી રાહુલભાઈ", 21: "ભરવાડ વિદ્યા ડાહ્યાભાઈ",
+                22: "ઝાલા મેઘના સંજયભાઈ", 23: "પરમાર માનસી અજીતભાઈ", 24: "પરમાર જાનવી નરેન્દ્રભાઈ",
+                25: "ઝાલા ધ્રુવીબેન અશોકભાઈ", 26: "પરમાર પ્રિયંકાબેન નિલેશભાઈ", 27: "ભરવાડ દિવ્યા મનહરભાઈ",
+                28: "બારૈયા પ્રિયંકાબેન નૈલેશભાઈ", 29: "ઝાલા પુજાબેન હર્ષદભાઈ", 30: "ભરવાડ અંજલીબેન ઝાલાભાઈ",
+                31: "પરમાર અંજલી હસમુખભાઈ", 32: "પટેલ પ્રિયાંશી દિપકભાઈ"
+            },
+            7: {
+                1: "પરમાર ક્રિશનભાઈ કમલેશભાઈ", 2: "ઠાકોર આયીલ ધીરુભાઈ", 3: "શેનવા રાજવીરભાઈ મહેન્દ્રભાઈ",
+                4: "પરમાર રાજવીરભાઈ મનીષભાઈ", 5: "ગોહેલ ધર્મેશ ભરતભાઈ", 6: "ઠાકોર માહીરભાઈ દિલીપભાઈ",
+                7: "શેનવા અલ્પેશકુમાર શૈલેશભાઈ", 8: "પરમાર આદીત્યાકુમાર ભરતભાઈ", 9: "સોલંકી જય રાજાભાઈ",
+                10: "શેનવા પ્રિન્સ પ્રકાશભાઈ", 11: "ઝાલા નીરાલીબેન દિલીપભાઈ", 12: "પરમાર હિમાંશીબેન નરેશભાઈ",
+                13: "ડાભી કૃપલીબેન વિપુલભાઈ", 14: "ઝાલા બીનાલબેન હિતેશભાઈ", 15: "સોઢાપરમાર ફાલ્ગુની રસીકભાઈ",
+                16: "ભરવાડ કાવ્યબેન મહેશભાઈ", 17: "બારૈયા મહેશ્વારીબેન હાર્દિકભાઈ", 18: "સોઢાપરમાર હિમાક્ષી સંજયભાઈ",
+                19: "ઝાલા પાયલબા સિદ્ધરાજસિંહ", 20: "શેનવા વિધિકા અંબાલાલ", 21: "રાઠોડ સુનાક્ષી મુકેશભાઈ",
+                22: "રાવળ રોશનીબેન જગદીશભાઈ"
+            },
+            8: {
+                1: "મકવાણા ચિરાગ વિષ્ણુભાઈ", 2: "પરમાર ધ્રુવીક ખોડાભાઈ", 3: "ભરવાડ ગૌતમભાઈ ધનાભાઈ",
+                4: "ચૌહાણ નિકુંજભાઈ રાજેશભાઈ", 5: "બારૈયા પ્રતિકભાઈ રમેશભાઈ", 6: "ભરવાડ નવઘણ સિંધાભાઈ",
+                7: "ચૌહાણ નિર્મલ કમલેશભાઈ", 8: "વાઘેલા અમિતભાઈ રમેશભાઈ", 9: "પરમાર હર્ષરાજસિંહ જયેશભાઈ",
+                10: "શર્મા તેજકુમાર પ્રવીણભાઈ", 11: "ભરવાડ સુરેશભાઈ જાદવભાઈ", 12: "શેનવા જયદીપભાઈ ગોવિંદભાઈ",
+                13: "બારૈયા રાજવીર અરવિંદભાઈ", 14: "વાઘેલા સાહિલકુમાર બળવંતભાઈ", 15: "મકવાણા દિશાત ભરતકુમાર",
+                16: "ચૌહાણ નક્ષ કિશોરભાઈ", 17: "પરમાર ગોપીબેન લાલજીભાઈ", 18: "ઠાકોર ઉર્વીબેન અશોકભાઈ",
+                19: "સોલંકી અંજલીબેન અલ્પેશભાઈ", 20: "બારૈયા અનન્યા નૈલેશભાઈ", 21: "સોલંકી લક્ષ્મીબેન જીગ્નેશભાઈ",
+                22: "પરમાર ભૂમીબેન ધર્મેન્દ્રભાઈ", 23: "ડાભી આયુષીબેન રાજુભાઈ", 24: "શેનવા શીલાબેન જયંતીભાઈ",
+                25: "શેનવા દેવાંશીબેન અશ્વિનભાઈ", 26: "ઝાલા હાર્દિકાબેન કિશનભાઈ", 27: "ભરવાડ જ્યોતિબેન કનુભાઈ",
+                28: "ભરવાડ રંજનબેન હાથીભાઈ", 29: "પરમાર પાયલબેન નીલેશભાઈ", 30: "ભરવાડ મનીષાબેન વિરમભાઈ",
+                31: "નાયક ધર્મિષ્ઠાબેન રણછોડભાઈ", 32: "પરમાર માંનવીબેન પરેશભાઈ", 33: "ભરવાડ નેહાબેન મનહરભાઈ",
+                34: "ભરવાડ કેસરબેન ગોકળભાઈ", 35: "ભરવાડ આરાધ્યાબેન મહેશભાઈ", 36: "ચૌહાણ જાનકી મહેશભાઈ",
+                37: "રાવળ આરતીબેન ચંદ્રસિંહ", 38: "મકવાણા યસ્વીબેન ડાહ્યાભાઈ", 39: "પટેલ ભવ્યાબેન દીપકકુમાર",
+                40: "સોલંકી સંજનાબેન", 41: "ગોહિલ કિંજલબા શોભરાજસિંહ"
+            }
+        };
+
+        const GUJARATI_MONTHS = [
+            "જાન્યુઆરી", "ફેબ્રુઆરી", "માર્ચ", "એપ્રિલ", "મે", "જૂન",
+            "જુલાઈ", "ઓગસ્ટ", "સપ્ટેમ્બર", "ઓક્ટોબર", "નવેમ્બર", "ડિસેમ્બર"
+        ];
+
+        const STORAGE_KEY = 'vavdi_std6_7_8_book_register_v1';
+        let bookRecords = [];
+        let activeFilterStd = null;
+        let activeFilterRoll = null;
+        let pendingDeleteId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTodayDate();
+            setCurrentMonth();
+            loadLocalBackup();
+            applyAdminUI();
+            renderTable();
+            updateStats();
+            fetchLiveData();
+            setInterval(fetchLiveData, 10000);
+
+            document.getElementById('bookForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('confirmDeleteBtn').addEventListener('click', executeDelete);
+        });
+
+        function applyAdminUI() {
+            const formSection = document.getElementById('adminFormSection');
+            const searchSection = document.getElementById('searchSection');
+            const actionsHeader = document.getElementById('actionsHeader');
+            const adminBtn = document.getElementById('adminToggleBtn');
+
+            if (isAdmin) {
+                formSection.classList.remove('hidden');
+                searchSection.classList.remove('lg:col-span-12');
+                searchSection.classList.add('lg:col-span-5');
+                actionsHeader.classList.remove('hidden');
+                adminBtn.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> <span>Admin લૉગઆઉટ</span>';
+                adminBtn.classList.remove('bg-white/20', 'hover:bg-white/30');
+                adminBtn.classList.add('bg-rose-500/90', 'hover:bg-rose-600');
+            } else {
+                formSection.classList.add('hidden');
+                searchSection.classList.remove('lg:col-span-5');
+                searchSection.classList.add('lg:col-span-12');
+                actionsHeader.classList.add('hidden');
+                adminBtn.innerHTML = '<i class="fa-solid fa-lock"></i> <span>Admin લૉગિન</span>';
+                adminBtn.classList.remove('bg-rose-500/90', 'hover:bg-rose-600');
+                adminBtn.classList.add('bg-white/20', 'hover:bg-white/30');
+            }
+            renderTable();
+        }
+
+        function onAdminBtnClick() {
+            if (isAdmin) {
+                isAdmin = false;
+                sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                applyAdminUI();
+                showToast('તમે Admin માંથી લૉગઆઉટ થઈ ગયા છો.', 'info');
+            } else {
+                const modal = document.getElementById('adminLoginModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('adminUser').focus();
+            }
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('adminLoginModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('adminLoginForm').reset();
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('adminUser').value.trim();
+            const pass = document.getElementById('adminPass').value;
+
+            if (user === ADMIN_USERNAME && pass === ADMIN_PASSWORD) {
+                isAdmin = true;
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                closeAdminModal();
+                applyAdminUI();
+                showToast('Admin લૉગિન સફળ! હવે તમે સુધારો-વધારો કરી શકો છો.', 'success');
+            } else {
+                showToast('ખોટું યુઝરનેમ અથવા પાસવર્ડ!', 'error');
+            }
+        }
+
+        function setSyncBadge(text, ok = true) {
+            const el = document.getElementById('syncStatus');
+            if (!el) return;
+            el.innerHTML = ok
+                ? `<i class="fa-solid fa-cloud-check text-emerald-300"></i> ${text}`
+                : `<i class="fa-solid fa-triangle-exclamation text-amber-300"></i> ${text}`;
+        }
+
+        async function fetchLiveData() {
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}books.json`);
+                if (!res.ok) throw new Error('Network error');
+                const data = await res.json();
+                bookRecords = (data && typeof data === 'object')
+                    ? Object.values(data).sort((a, b) => Number(b.id) - Number(a.id))
+                    : [];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(bookRecords));
+                updateStats();
+                if (activeFilterStd && activeFilterRoll) searchByRoll();
+                else renderTable();
+                setSyncBadge('લાઈવ સિંક ચાલુ છે', true);
+            } catch (err) {
+                console.error('Firebase fetch error:', err);
+                setSyncBadge('ઓફલાઈન (બેકઅપ)', false);
+            }
+        }
+
+        async function saveLiveRecord(record) {
+            const res = await fetch(`${FIREBASE_DB_URL}books/${record.id}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(record)
+            });
+            if (!res.ok) throw new Error('Save failed');
+        }
+
+        async function deleteLiveRecord(id) {
+            const res = await fetch(`${FIREBASE_DB_URL}books/${id}.json`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Delete failed');
+        }
+
+        function onStdChange() {
+            const std = document.getElementById('stdSelect').value;
+            const rollSelect = document.getElementById('rollNo');
+            const nameInput = document.getElementById('studentName');
+            rollSelect.innerHTML = '<option value="">-- પસંદ કરો --</option>';
+            nameInput.value = '';
+            if (!std || !STUDENTS_BY_STD[std]) return;
+            const list = STUDENTS_BY_STD[std];
+            const count = Object.keys(list).length;
+            for (let i = 1; i <= count; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i} - ${list[i]}`;
+                rollSelect.appendChild(option);
+            }
+        }
+
+        function onRollChange() {
+            const std = document.getElementById('stdSelect').value;
+            const roll = document.getElementById('rollNo').value;
+            document.getElementById('studentName').value = (std && roll && STUDENTS_BY_STD[std]?.[roll]) ? STUDENTS_BY_STD[std][roll] : '';
+        }
+
+        function setTodayDate() {
+            document.getElementById('issueDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function setCurrentMonth() {
+            document.getElementById('issueMonth').value = GUJARATI_MONTHS[new Date().getMonth()];
+        }
+
+        function loadLocalBackup() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                bookRecords = saved ? JSON.parse(saved) : [];
+            } catch (e) { bookRecords = []; }
+        }
+
+        function saveLocalBackup() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bookRecords)); } catch (e) {}
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            if (!isAdmin) {
+                showToast('માત્ર Admin જ નવું પુસ્તક ઉમેરી શકે છે!', 'error');
+                return;
+            }
+            const std = parseInt(document.getElementById('stdSelect').value, 10);
+            const rollNo = parseInt(document.getElementById('rollNo').value, 10);
+            const studentName = STUDENTS_BY_STD[std]?.[rollNo] || '';
+            const month = document.getElementById('issueMonth').value;
+            const bookName = document.getElementById('bookName').value.trim();
+            const issueDate = document.getElementById('issueDate').value;
+            let returnDate = document.getElementById('returnDate').value;
+            let status = document.getElementById('status').value;
+            const remark = document.getElementById('remark').value.trim();
+
+            if (!std || !rollNo || !bookName || !issueDate) {
+                showToast('કૃપા કરીને ધોરણ, હાજરી નંબર, પુસ્તકનું નામ અને તારીખ દાખલ કરો.', 'error');
+                return;
+            }
+            if (returnDate && status === 'વાંચે છે') status = 'પરત કરેલ છે';
+
+            const newRecord = {
+                id: Date.now().toString(),
+                std, rollNo, studentName, month, bookName,
+                issueDate, returnDate: returnDate || '', status, remark
+            };
+
+            bookRecords.unshift(newRecord);
+            saveLocalBackup();
+            updateStats();
+            if (activeFilterStd && activeFilterRoll) searchByRoll();
+            else renderTable();
+            resetForm();
+
+            try {
+                await saveLiveRecord(newRecord);
+                showToast(`"${bookName}" (${studentName}) લાઈવ સેવ થઈ ગયું છે!`, 'success');
+            } catch (err) {
+                showToast('Firebase Rules/URL ચકાસો — હાલ લોકલ સેવ થયું છે.', 'error');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('bookForm').reset();
+            document.getElementById('rollNo').innerHTML = '<option value="">-- પસંદ કરો --</option>';
+            document.getElementById('studentName').value = '';
+            setTodayDate();
+            setCurrentMonth();
+        }
+
+        function onSearchStdChange() {
+            const stdVal = document.getElementById('searchStd').value;
+            const rollInput = document.getElementById('searchRoll');
+            const card = document.getElementById('studentDetailCard');
+            activeFilterRoll = null;
+            rollInput.value = '';
+            if (!stdVal) {
+                activeFilterStd = null;
+                rollInput.disabled = true;
+                rollInput.placeholder = 'પહેલા ધોરણ પસંદ કરો';
+                clearSearch();
+                return;
+            }
+            const std = parseInt(stdVal, 10);
+            const maxRoll = Object.keys(STUDENTS_BY_STD[std]).length;
+            activeFilterStd = std;
+            rollInput.disabled = false;
+            rollInput.max = maxRoll;
+            rollInput.placeholder = `1 થી ${maxRoll} નાખો`;
+            rollInput.focus();
+            document.getElementById('showAllBtn').classList.remove('hidden');
+            document.getElementById('tableHeading').textContent = `ધોરણ ${std} ના પુસ્તકોની નોંધ`;
+            card.innerHTML = `<div class="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xl mb-2"><i class="fa-solid fa-user-check"></i></div><p class="text-slate-700 font-bold text-sm">ધોરણ ${std} પસંદ થયું છે (કુલ ${maxRoll} વિદ્યાર્થી).</p><p class="text-slate-500 text-xs mt-1">હવે હાજરી નંબર (1 થી ${maxRoll}) નાખો.</p>`;
+            renderTable();
+        }
+
+        function searchByRoll() {
+            const std = activeFilterStd;
+            const val = document.getElementById('searchRoll').value.trim();
+            const card = document.getElementById('studentDetailCard');
+            const showAllBtn = document.getElementById('showAllBtn');
+            const tableHeading = document.getElementById('tableHeading');
+            if (!std) return;
+            if (!val) {
+                activeFilterRoll = null;
+                tableHeading.textContent = `ધોરણ ${std} ના પુસ્તકોની નોંધ`;
+                renderTable();
+                return;
+            }
+            const studentMap = STUDENTS_BY_STD[std];
+            const maxRoll = Object.keys(studentMap).length;
+            const roll = parseInt(val, 10);
+            if (isNaN(roll) || roll < 1 || roll > maxRoll) {
+                activeFilterRoll = null;
+                card.innerHTML = `<div class="w-12 h-12 rounded-full bg-red-100 text-red-500 flex items-center justify-center text-xl mb-2"><i class="fa-solid fa-triangle-exclamation"></i></div><p class="text-red-600 font-bold">ધોરણ ${std} માટે 1 થી ${maxRoll} ની વચ્ચેનો હાજરી નંબર નાખો.</p>`;
+                renderTable();
+                return;
+            }
+            activeFilterRoll = roll;
+            const studentName = studentMap[roll];
+            const studentBooks = bookRecords.filter(r => r.std === std && r.rollNo === roll);
+            const readingCount = studentBooks.filter(r => r.status === 'વાંચે છે').length;
+            const returnedCount = studentBooks.filter(r => r.status === 'પરત કરેલ છે').length;
+            showAllBtn.classList.remove('hidden');
+            tableHeading.textContent = `ધોરણ ${std} - હાજરી નં. ${roll} (${studentName}) ના પુસ્તકો`;
+            let booksListHtml = studentBooks.length > 0
+                ? `<div class="mt-3 w-full text-left max-h-28 overflow-y-auto pr-1 space-y-1.5">${studentBooks.map(b => `<div class="bg-white rounded-lg px-3 py-1.5 border border-orange-100 flex items-center justify-between gap-2 text-xs shadow-sm"><span class="font-bold text-slate-700 truncate">📖 [${escapeHtml(b.month || '-')}] ${escapeHtml(b.bookName)}</span><span class="shrink-0 px-2 py-0.5 rounded-full font-semibold ${b.status === 'પરત કરેલ છે' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${b.status}</span></div>`).join('')}</div>`
+                : `<p class="text-xs text-slate-500 mt-3 italic">આ વિદ્યાર્થીએ હજુ સુધી કોઈ પુસ્તક ઇસ્યુ કરાવ્યું નથી.</p>`;
+            card.innerHTML = `<div class="w-full fade-in"><div class="flex items-center justify-center gap-2 mb-1"><span class="px-3 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-extrabold">ધોરણ ${std}</span><span class="px-3 py-0.5 rounded-full bg-orange-500 text-white text-xs font-extrabold">હાજરી નં. ${roll}</span></div><h3 class="text-lg font-extrabold text-slate-800">${studentName}</h3><div class="grid grid-cols-3 gap-2 mt-3"><div class="bg-white rounded-xl p-2 border border-orange-100 shadow-sm"><p class="text-[11px] text-slate-500 font-semibold">કુલ પુસ્તકો</p><p class="text-lg font-extrabold text-indigo-600">${studentBooks.length}</p></div><div class="bg-white rounded-xl p-2 border border-orange-100 shadow-sm"><p class="text-[11px] text-slate-500 font-semibold">વાંચે છે</p><p class="text-lg font-extrabold text-amber-600">${readingCount}</p></div><div class="bg-white rounded-xl p-2 border border-orange-100 shadow-sm"><p class="text-[11px] text-slate-500 font-semibold">પરત કરેલ</p><p class="text-lg font-extrabold text-emerald-600">${returnedCount}</p></div></div>${booksListHtml}</div>`;
+            renderTable();
+        }
+
+        function clearSearch() {
+            activeFilterStd = null;
+            activeFilterRoll = null;
+            document.getElementById('searchStd').value = '';
+            const rollInput = document.getElementById('searchRoll');
+            rollInput.value = '';
+            rollInput.disabled = true;
+            rollInput.placeholder = 'પહેલા ધોરણ પસંદ કરો';
+            document.getElementById('showAllBtn').classList.add('hidden');
+            document.getElementById('tableHeading').textContent = 'તમામ પુસ્તકોની નોંધ (રજીસ્ટર)';
+            document.getElementById('studentDetailCard').innerHTML = `<div class="w-14 h-14 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-2xl mb-2"><i class="fa-solid fa-id-card"></i></div><p class="text-slate-600 font-medium text-sm">પહેલા ધોરણ પસંદ કરો અને ત્યારબાદ હાજરી નંબર લખતા તે વિદ્યાર્થીનું નામ અને માસિક વાંચેલા પુસ્તકોની વિગત અહીં જોવા મળશે.</p>`;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('registerTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const badge = document.getElementById('recordCountBadge');
+            const filtered = bookRecords.filter(r => {
+                if (activeFilterStd && r.std !== activeFilterStd) return false;
+                if (activeFilterRoll && r.rollNo !== activeFilterRoll) return false;
+                return true;
+            });
+            badge.textContent = `${filtered.length} રેકોર્ડ`;
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map((rec, index) => {
+                const isReturned = rec.status === 'પરત કરેલ છે';
+                const statusBadge = isReturned
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-check"></i> પરત કરેલ છે</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-book-open"></i> વાંચે છે</span>`;
+                const actionsCell = isAdmin
+                    ? `<td class="px-4 py-3.5 text-center whitespace-nowrap"><div class="inline-flex items-center gap-2">
+                        ${!isReturned ? `<button onclick="markAsReturned('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold shadow-sm transition cursor-pointer flex items-center gap-1"><i class="fa-solid fa-rotate-left"></i> પરત જમા</button>` : ''}
+                        <button onclick="openDeleteModal('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-bold shadow-sm transition cursor-pointer flex items-center gap-1"><i class="fa-solid fa-trash-can"></i> કાઢી નાખો</button>
+                    </div></td>`
+                    : '';
+                return `<tr class="hover:bg-indigo-50/40 transition">
+                    <td class="px-4 py-3.5 font-semibold text-slate-500">${index + 1}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap"><span class="px-2 py-1 rounded-md bg-purple-100 text-purple-800 font-bold text-xs">ધો. ${rec.std || 6}</span></td>
+                    <td class="px-4 py-3.5"><span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-sm">${rec.rollNo}</span></td>
+                    <td class="px-4 py-3.5 font-bold text-slate-800">${escapeHtml(rec.studentName)}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap font-semibold text-slate-700">${escapeHtml(rec.month || '-')}</td>
+                    <td class="px-4 py-3.5 font-semibold text-purple-800">${escapeHtml(rec.bookName)}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-600">${formatDateGujarati(rec.issueDate)}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-600">${rec.returnDate ? formatDateGujarati(rec.returnDate) : '-'}</td>
+                    <td class="px-4 py-3.5">${statusBadge}</td>
+                    <td class="px-4 py-3.5 text-slate-600 text-xs">${rec.remark ? escapeHtml(rec.remark) : '-'}</td>
+                    ${actionsCell}
+                </tr>`;
+            }).join('');
+        }
+
+        async function markAsReturned(id) {
+            if (!isAdmin) {
+                showToast('માત્ર Admin જ સુધારો કરી શકે છે!', 'error');
+                return;
+            }
+            const idx = bookRecords.findIndex(r => r.id === id);
+            if (idx !== -1) {
+                bookRecords[idx].status = 'પરત કરેલ છે';
+                if (!bookRecords[idx].returnDate) bookRecords[idx].returnDate = new Date().toISOString().split('T')[0];
+                saveLocalBackup();
+                updateStats();
+                if (activeFilterStd && activeFilterRoll) searchByRoll();
+                else renderTable();
+                try {
+                    await saveLiveRecord(bookRecords[idx]);
+                    showToast('પુસ્તક લાઈવ પરત જમા થઈ ગયું છે!', 'success');
+                } catch (e) {
+                    showToast('ઓફલાઈન અપડેટ થયું છે.', 'error');
+                }
+            }
+        }
+
+        function openDeleteModal(id) {
+            if (!isAdmin) {
+                showToast('માત્ર Admin જ રેકોર્ડ કાઢી શકે છે!', 'error');
+                return;
+            }
+            pendingDeleteId = id;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function executeDelete() {
+            if (!isAdmin) {
+                closeDeleteModal();
+                return;
+            }
+            if (pendingDeleteId) {
+                const delId = pendingDeleteId;
+                bookRecords = bookRecords.filter(r => r.id !== delId);
+                saveLocalBackup();
+                updateStats();
+                if (activeFilterStd && activeFilterRoll) searchByRoll();
+                else renderTable();
+                try {
+                    await deleteLiveRecord(delId);
+                    showToast('રેકોર્ડ લાઈવ કાઢી નાખવામાં આવ્યો છે.', 'info');
+                } catch (e) {
+                    showToast('ઓફલાઈન કાઢી નાખ્યું છે.', 'error');
+                }
+            }
+            closeDeleteModal();
+        }
+
+        function updateStats() {
+            const total = bookRecords.length;
+            const returned = bookRecords.filter(r => r.status === 'પરત કરેલ છે').length;
+            document.getElementById('statTotalIssued').textContent = total;
+            document.getElementById('statCurrentlyReading').textContent = total - returned;
+            document.getElementById('statReturned').textContent = returned;
+        }
+
+        function exportToExcel() {
+            if (bookRecords.length === 0) {
+                showToast('ડાઉનલોડ કરવા માટે કોઈ ડેટા ઉપલબ્ધ નથી.', 'error');
+                return;
+            }
+            const rows = bookRecords.map((r, i) => ({
+                "ક્રમ": i + 1, "ધોરણ": r.std || 6, "હાજરી નંબર": r.rollNo,
+                "વિદ્યાર્થીનું નામ": r.studentName, "માસ": r.month || '', "પુસ્તકનું નામ": r.bookName,
+                "ઇસ્યુ તારીખ": formatDateGujarati(r.issueDate), "પરત તારીખ": r.returnDate ? formatDateGujarati(r.returnDate) : '',
+                "સ્થિતિ": r.status, "નોંધ": r.remark || ''
+            }));
+            const fileName = `વાવડી_ધોરણ6_7_8_પુસ્તક_રજીસ્ટર_${new Date().toISOString().split('T')[0]}`;
+            try {
+                if (typeof XLSX !== 'undefined') {
+                    const worksheet = XLSX.utils.json_to_sheet(rows);
+                    worksheet['!cols'] = [{wch:6},{wch:8},{wch:12},{wch:30},{wch:12},{wch:28},{wch:14},{wch:14},{wch:16},{wch:25}];
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, "પુસ્તક રજીસ્ટર");
+                    XLSX.writeFile(workbook, `${fileName}.xlsx`);
+                    showToast('Excel ફાઈલ સફળતાપૂર્વક ડાઉનલોડ થઈ રહી છે!', 'success');
+                } else { downloadCsvFallback(rows, fileName); }
+            } catch (err) { downloadCsvFallback(rows, fileName); }
+        }
+
+        function downloadCsvFallback(rows, fileName) {
+            const headers = Object.keys(rows[0]);
+            const csvLines = [headers.join(','), ...rows.map(row => headers.map(h => `"${String(row[h]).replace(/"/g, '""')}"`).join(','))];
+            const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `${fileName}.csv`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function formatDateGujarati(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : dateStr;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-600 text-white border-emerald-500', error: 'bg-red-600 text-white border-red-500', info: 'bg-indigo-600 text-white border-indigo-500' };
+            const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border ${colors[type] || colors.info} fade-in text-sm font-semibold`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-lg shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s ease'; setTimeout(() => toast.remove(), 400); }, 3500);
+        }
+    </script>
+</body>
+</html>
